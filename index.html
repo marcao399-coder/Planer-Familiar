@@ -3606,7 +3606,7 @@ function importarBackup(event) {
                 return;
             }
 
-            if (!confirm("Tem certeza que deseja importar este backup? Os dados atuais serão substituídos.")) {
+            if (!confirm("Tem certeza que deseja importar este backup? Os dados deste mês serão substituídos.")) {
                 return;
             }
 
@@ -3637,12 +3637,17 @@ function importarBackup(event) {
             if (st.monthlyIncomes) state.monthlyIncomes = st.monthlyIncomes;
             if (st.monthlyExpenses) state.monthlyExpenses = st.monthlyExpenses;
             if (st.monthlyInvestments) state.monthlyInvestments = st.monthlyInvestments;
-            if (st.viagens) {
-                state.viagens = normalizarListaViagens(st.viagens);
-                salvarViagensGlobais();
+            
+            // Só substitui as metas/viagens se não quiser perder as atuais, ou se vierem no backup
+            if (st.viagens && Array.isArray(st.viagens) && st.viagens.length > 0) {
+                if (confirm("Deseja também substituir a lista de 'Metas & Viagens' pela deste arquivo? (Clique em Cancelar para manter suas metas atuais)")) {
+                    state.viagens = normalizarListaViagens(st.viagens);
+                    salvarViagensGlobais();
+                }
             }
 
-            if (dados.bioState) {
+            // Só restaura Ciclo Bio 2030 se o arquivo de backup tiver esse bloco (evita apagar no v1)
+            if (dados.bioState && dados.bioState.listas) {
                 bioState = dados.bioState;
                 salvarBioDados();
                 carregarBioDados();
@@ -3652,7 +3657,7 @@ function importarBackup(event) {
             renderAll();
             await saveCurrentMonthData();
             
-            alert("Backup completo restaurado com sucesso no mês de " + state.currentMonth + "/" + state.currentYear + "!");
+            alert("Backup restaurado com sucesso no mês de " + state.currentMonth + "/" + state.currentYear + "!");
             
         } catch (err) {
             alert("Erro ao ler o arquivo de backup: " + err.message);
