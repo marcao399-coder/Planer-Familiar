@@ -3320,7 +3320,6 @@ async function loadMonthData() {
             state.expenses = buildDefaultExpenses();
             state.investments = buildDefaultInvestments();
             state.metaPercent = 15; state.filhosPercent = 50; state.casaPercent = 30; state.patrimonioInicial = 0;
-            await saveCurrentMonthData();
         }
         try {
             const snapV = await getDoc(doc(db, "users", uid, "meta", "viagens"));
@@ -3402,55 +3401,22 @@ function populateMonthsYears() {
 function bindHeaderListeners() {
     const mSel = document.getElementById("monthSelect"); const ySel = document.getElementById("yearSelect"); const btnSave = document.getElementById("btnSaveMonth");
     if (mSel) mSel.addEventListener("change", async function() {
-        await saveCurrentMonthData();
         state.currentMonth = this.value;
         localStorage.setItem("ultimo_mes_planner", this.value);
-        const found = loadFromLocalStorage();
-        if (!found) {
-            state.incomes = buildDefaultIncomes();
-            state.expenses = buildDefaultExpenses();
-            state.investments = buildDefaultInvestments();
-        }
+        loadFromLocalStorage();
         await loadMonthData();
         syncInputsFromState();
         renderAll();
     });
     if (ySel) ySel.addEventListener("change", async function() {
-        await saveCurrentMonthData();
         state.currentYear = parseInt(this.value);
         localStorage.setItem("ultimo_ano_planner", this.value);
-        const found = loadFromLocalStorage();
-        if (!found) {
-            state.incomes = buildDefaultIncomes();
-            state.expenses = buildDefaultExpenses();
-            state.investments = buildDefaultInvestments();
-        }
+        loadFromLocalStorage();
         await loadMonthData();
         syncInputsFromState();
         renderAll();
     });
     if (btnSave) btnSave.addEventListener("click", async function() { await saveCurrentMonthData(); alert("Mês salvo com sucesso!"); });
-}
-
-function syncInputsFromState() {
-    setVal("metaPercentInput", state.metaPercent); setVal("filhosPercentInput", state.filhosPercent); setVal("casaPercentInput", state.casaPercent); setVal("patrimonioInicialInput", formatNumberInput(state.patrimonioInicial));
-}
-function setVal(id, val) { const el = document.getElementById(id); if (el) el.value = val; }
-
-function bindMetaListeners() {
-    const metaIn = document.getElementById("metaPercentInput"); const filhosIn = document.getElementById("filhosPercentInput"); const casaIn = document.getElementById("casaPercentInput");
-    if (metaIn) metaIn.addEventListener("input", function() { state.metaPercent = Math.max(0, Math.min(100, parseFloat(this.value) || 0)); renderDashboard(); saveCurrentMonthData(); });
-    if (filhosIn) filhosIn.addEventListener("input", function() { state.filhosPercent = Math.max(0, Math.min(100, parseFloat(this.value) || 0)); renderDashboard(); saveCurrentMonthData(); });
-    if (casaIn) casaIn.addEventListener("input", function() { state.casaPercent = Math.max(0, Math.min(100, parseFloat(this.value) || 0)); renderDashboard(); saveCurrentMonthData(); });
-}
-
-function bindPatrimonioListeners() {
-    const inp = document.getElementById("patrimonioInicialInput"); const btn = document.getElementById("btnAtualizarPatrimonio");
-    if (inp) {
-        inp.addEventListener("input", function() { state.patrimonioInicial = parseNumber(this.value); renderPatrimonioChart(); });
-        inp.addEventListener("blur", function() { this.value = formatNumberInput(state.patrimonioInicial); saveCurrentMonthData(); });
-    }
-    if (btn) btn.addEventListener("click", function() { state.patrimonioInicial = parseNumber(inp?.value || "0"); renderPatrimonioChart(); saveCurrentMonthData(); });
 }
 
 function bindInvestListeners() {
@@ -3573,9 +3539,20 @@ document.addEventListener("DOMContentLoaded", init);
 /* ================= BACKUP E RESTAURAÇÃO (JSON) ================= */
 function exportarBackup() {
     try {
+        const todosMeses = {};
+        for (let i = 0; i < localStorage.length; i++) {
+            const chave = localStorage.key(i);
+            if (chave && chave.startsWith("braga_data_")) {
+                try {
+                    todosMeses[chave] = JSON.parse(localStorage.getItem(chave));
+                } catch (e) {}
+            }
+        }
+
         const dadosBackup = {
-            versao: "Planer2027_v2",
+            versao: "Planer2027_v3_Completo",
             dataExportacao: new Date().toISOString(),
+            todosMeses: todosMeses,
             state: {
                 currentMonth: state.currentMonth,
                 currentYear: state.currentYear,
@@ -3588,6 +3565,8 @@ function exportarBackup() {
                 investments: state.investments,
                 viagens: state.viagens,
                 monthlyBalances: state.monthlyBalances,
+                monthlyIncomes: state.monthlyIncomes,
+                monthlyExpenses: state.monthlyExpenses,
                 monthlyInvestments: state.monthlyInvestments
             },
             bioState: bioState
@@ -3600,13 +3579,13 @@ function exportarBackup() {
         const link = document.createElement("a");
         link.href = url;
         const dataStr = new Date().toISOString().slice(0, 10);
-        link.download = `Backup_Planer_${dataStr}.json`;
+        link.download = `Backup_Completo_Planer_${dataStr}.json`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
         
-        alert("Backup completo exportado com sucesso! Guarde este arquivo em local seguro.");
+        alert("Backup completo (todos os meses + metas + Bio 2030) exportado com sucesso!");
     } catch (e) {
         alert("Erro ao exportar backup: " + e.message);
     }
@@ -3632,6 +3611,21 @@ function importarBackup(event) {
             }
 
             const st = dados.state;
+
+            if (st.currentMonth) state.currentMonth = st.currentMonth;
+            if (st.currentYear) state.currentYear = st.currentYear;
+            localStorage.setItem("ultimo_mes_planner", state.currentMonth);
+            localStorage.setItem("ultimo_ano_planner", String(state.currentYear));
+            populateMonthsYears();
+
+            if (dados.todosMeses && typeof dados.todosMeses === "object") {
+                for (const chave in dados.todosMeses) {
+                    if (chave.startsWith("braga_data_")) {
+                        localStorage.setItem(chave, JSON.stringify(dados.todosMeses[chave]));
+                    }
+                }
+            }
+
             if (st.metaPercent !== undefined) state.metaPercent = st.metaPercent;
             if (st.filhosPercent !== undefined) state.filhosPercent = st.filhosPercent;
             if (st.casaPercent !== undefined) state.casaPercent = st.casaPercent;
@@ -3640,13 +3634,14 @@ function importarBackup(event) {
             if (st.expenses) state.expenses = st.expenses;
             if (st.investments) state.investments = st.investments;
             if (st.monthlyBalances) state.monthlyBalances = st.monthlyBalances;
+            if (st.monthlyIncomes) state.monthlyIncomes = st.monthlyIncomes;
+            if (st.monthlyExpenses) state.monthlyExpenses = st.monthlyExpenses;
             if (st.monthlyInvestments) state.monthlyInvestments = st.monthlyInvestments;
             if (st.viagens) {
                 state.viagens = normalizarListaViagens(st.viagens);
                 salvarViagensGlobais();
             }
 
-            // Restaura os dados da aba Ciclo Bio 2030, se existirem no backup
             if (dados.bioState) {
                 bioState = dados.bioState;
                 salvarBioDados();
@@ -3657,7 +3652,7 @@ function importarBackup(event) {
             renderAll();
             await saveCurrentMonthData();
             
-            alert("Backup completo restaurado com sucesso!");
+            alert("Backup completo restaurado com sucesso no mês de " + state.currentMonth + "/" + state.currentYear + "!");
             
         } catch (err) {
             alert("Erro ao ler o arquivo de backup: " + err.message);
