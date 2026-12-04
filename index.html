@@ -2725,22 +2725,22 @@ function renderSobras() {
 
     const cls = v => v >= 0 ? "" : "negativo";
 
-    const montarCard = (nome, dia, valorBruto, valorLiquido) => `
+        const montarCard = (nome, dia, valorBruto, valorLiquido) => `
         <div class="sobra-nominal-card dia${dia}">
             <div class="sobra-nominal-nome"><i class="fas fa-user"></i> Sobra para ${nome}</div>
             <div class="sobra-nominal-desc" style="margin-top: 0; margin-bottom: 4px;">Dia ${dia} (Bruta)</div>
             
             <div class="sobra-nominal-valor ${cls(valorBruto)}" style="font-size: 1.9rem;">${formatReal(valorBruto)}</div>
             
-            <div style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed #dce9f2;">
-                ${aporteMetasPorPessoaQuinzena > 0 ? `<div style="font-size: 0.8rem; color: #e74c3c; font-weight: 700; margin-bottom: 4px;">(-) Metas: ${formatReal(aporteMetasPorPessoaQuinzena)}</div>` : ''}
-                ${aporteBioPorPessoaQuinzena > 0 ? `<div style="font-size: 0.8rem; color: #9b59b6; font-weight: 700; margin-bottom: 4px;">(-) Bio 2030: ${formatReal(aporteBioPorPessoaQuinzena)}</div>` : ''}
-                <div class="sobra-nominal-detail" style="margin-top: 2px; font-size: 1.15rem; color: #3aa87e; font-weight: 800;">
+            <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #dce9f2;">
+                ${aporteMetasPorPessoaQuinzena > 0 ? `<div style="font-size: 1.05rem; color: #e74c3c; font-weight: 800; margin-bottom: 6px;">(-) Metas: ${formatReal(aporteMetasPorPessoaQuinzena)}</div>` : ''}
+                ${aporteBioPorPessoaQuinzena > 0 ? `<div style="font-size: 1.05rem; color: #9b59b6; font-weight: 800; margin-bottom: 8px;">(-) Bio 2030: ${formatReal(aporteBioPorPessoaQuinzena)}</div>` : ''}
+                <div class="sobra-nominal-detail" style="margin-top: 6px; font-size: 1.45rem; color: ${valorLiquido >= 0 ? '#3aa87e' : '#e74c3c'}; font-weight: 800;">
                     Líquida: ${formatReal(valorLiquido)}
                 </div>
             </div>
         </div>
-    `;
+    `; 
 
     cont.innerHTML = 
         montarCard("Fabi", 5, liquidaFabiDia5, liquidaFabiDia5Real) +
